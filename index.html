@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>个人时光机 · 年终述职</title>
+<style>
+:root{
+  --bg:#ffffff; --bg2:#f7f8fb; --panel:#ffffff; --panel2:#f0f2f8;
+  --line:#e3e7f0; --line-hi:#c6cede;
+  --txt:#1a1f2e; --txt-dim:#4a5468; --txt-faint:#8a93a8;
+  --accent:#3b6fe0; --accent2:#8a5cf6; --gold:#d99a1b; --hot:#e0456a;
+  --good:#1f9d6a; --warn:#d98a1b;
+  --c:#d99a1b; --c-glow:rgba(217,154,27,.28);
+  --font:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font);background:
+    radial-gradient(1200px 700px at 70% -10%,#eef2fb 0%,var(--bg) 55%);
+  color:var(--txt);overflow:hidden;position:relative;line-height:1.5;
+}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+/* 背景星点 */
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.7}
+
+/* ===== 顶层栏 ===== */
+#topbar{position:fixed;top:0;left:0;right:0;height:52px;z-index:50;
+  display:flex;align-items:center;gap:14px;padding:0 18px;
+  background:rgba(255,255,255,.78);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+#brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.5px}
+#brand .dot{width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--c-glow)}
+#brand .sub{color:var(--txt-dim);font-weight:400;font-size:12px}
+#nav{display:flex;gap:4px;margin-left:6px}
+#nav button{padding:7px 12px;border-radius:8px;font-size:13px;color:var(--txt-dim);transition:.2s}
+#nav button:hover{color:var(--txt);background:var(--panel)}
+#nav button.on{color:var(--accent);background:linear-gradient(135deg,rgba(59,111,224,.10),rgba(138,92,246,.10));box-shadow:inset 0 0 0 1px var(--line-hi)}
+#spacer{flex:1}
+#hud{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--txt-dim)}
+#explore{display:flex;align-items:center;gap:7px}
+#explore .bar{width:120px;height:6px;border-radius:3px;background:var(--panel);overflow:hidden}
+#explore .fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .5s}
+#explore b{color:var(--txt);font-variant-numeric:tabular-nums}
+.icon-btn{padding:6px 10px;border-radius:8px;font-size:12px;color:var(--txt-dim);border:1px solid var(--line);transition:.2s}
+.icon-btn:hover{color:var(--txt);border-color:var(--line-hi)}
+#btn-tour{border-color:rgba(217,154,27,.5);color:var(--gold)}
+#btn-tour:hover{background:rgba(217,154,27,.12)}
+
+/* ===== 主画布 ===== */
+#stage{position:fixed;top:52px;left:0;right:0;bottom:0;z-index:1;overflow:auto}
+#console{min-height:100%;display:flex;flex-direction:column;padding:26px 30px 30px}
+#hero{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+#hero .kicker{font-size:12px;letter-spacing:3px;color:var(--accent);text-transform:uppercase}
+#hero h1{font-size:clamp(22px,3vw,34px);font-weight:800;letter-spacing:1px}
+#hero .lead{font-size:14px;color:var(--txt-dim);max-width:720px}
+
+/* 四站网格 */
+#stations{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;flex:1}
+.station{border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,#ffffff,#f7f8fb);
+  padding:16px 16px 14px;display:flex;flex-direction:column;position:relative;transition:.25s}
+.station:hover{border-color:var(--line-hi)}
+.station .st-head{display:flex;align-items:baseline;gap:10px;margin-bottom:13px}
+.station .st-tag{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--txt-faint);text-transform:uppercase}
+.station .st-name{font-size:17px;font-weight:800}
+.station .st-sub{font-size:11px;color:var(--txt-faint)}
+.stA{grid-column:span 3}.stB{grid-column:span 3}.stC{grid-column:span 4}.stD{grid-column:span 2}
+
+.stC{border-color:rgba(217,154,27,.55);background:linear-gradient(180deg,#fffaf0,#fff7e8);
+  box-shadow:0 0 0 1px rgba(217,154,27,.15),0 0 32px rgba(217,154,27,.10)}
+.stC .st-name{color:var(--gold)}
+.stC .st-tag{color:var(--gold)}
+
+.nodes{display:flex;flex-direction:column;gap:10px;flex:1}
+.node{border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:var(--panel);
+  cursor:pointer;transition:.2s;position:relative;overflow:hidden}
+.node:hover{transform:translateY(-2px);border-color:var(--line-hi);background:var(--panel2)}
+.node.lit{border-color:var(--accent)}
+.node.lit::after{content:"";position:absolute;right:-14px;top:-14px;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,rgba(59,111,224,.22),transparent 70%)}
+.node .n-type{font-size:10px;letter-spacing:1px;color:var(--txt-faint);text-transform:uppercase;margin-bottom:3px}
+.node .n-title{font-size:14px;font-weight:700;line-height:1.35}
+.node .n-hint{font-size:11px;color:var(--txt-faint);margin-top:4px}
+.node.w{font-weight:400}
+.node.weight-max{border-color:rgba(224,69,106,.5);box-shadow:0 0 16px rgba(224,69,106,.12)}
+.node.weight-core{background:var(--panel2)}
+.node .n-badge{position:absolute;top:9px;right:10px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;letter-spacing:.5px}
+.badge-hot{background:rgba(224,69,106,.12);color:var(--hot)}
+.badge-core{background:rgba(59,111,224,.12);color:var(--accent)}
+.badge-lock{background:rgba(138,147,168,.14);color:var(--txt-dim)}
+
+/* 贯穿轴 */
+#axis{grid-column:span 12;margin-top:4px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;
+  background:linear-gradient(180deg,#ffffff,#f7f8fb)}
+#axis .ax-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+#axis .ax-title{font-size:14px;font-weight:800;letter-spacing:1px}
+#axis .ax-note{font-size:11px;color:var(--txt-faint)}
+#axis-track{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.mile{flex:1;min-width:130px;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--panel);
+  cursor:pointer;transition:.2s;position:relative}
+.mile:hover{border-color:var(--line-hi)}
+.mile.lit{border-color:var(--accent);background:var(--panel2)}
+.mile .m-id{font-size:10px;font-weight:800;color:var(--accent);letter-spacing:1px}
+.mile .m-t{font-size:12.5px;font-weight:600;margin-top:4px;line-height:1.35}
+.mile .m-src{font-size:10px;color:var(--txt-faint);margin-top:5px}
+.mile::after{content:"→";position:absolute;right:-8px;top:50%;transform:translateY(-50%);color:var(--txt-faint);font-size:13px}
+.mile:last-child::after{content:""}
+#btn-contrast{margin-left:auto;padding:8px 14px;border-radius:9px;font-size:12.5px;font-weight:600;
+  color:var(--gold);border:1px solid rgba(217,154,27,.5);transition:.2s;white-space:nowrap}
+#btn-contrast:hover{background:rgba(217,154,27,.12)}
+
+/* ===== 详情面板 ===== */
+#panel{position:fixed;top:52px;right:0;bottom:0;width:min(560px,92vw);z-index:55;background:var(--bg2);
+  border-left:1px solid var(--line);transform:translateX(102%);transition:transform .32s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;box-shadow:-20px 0 50px rgba(30,40,70,.16)}
+#panel.open{transform:translateX(0)}
+#panel-head{display:flex;align-items:flex-start;gap:12px;padding:22px 22px 14px;border-bottom:1px solid var(--line)}
+#panel-head .p-type{font-size:11px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+#panel-head .p-title{font-size:21px;font-weight:800;line-height:1.3}
+#panel-head .p-station{font-size:12px;color:var(--txt-faint);margin-top:5px}
+#panel-close{margin-left:auto;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);color:var(--txt-dim);
+  display:flex;align-items:center;justify-content:center;font-size:18px;transition:.2s}
+#panel-close:hover{color:var(--txt);border-color:var(--line-hi);background:var(--panel2)}
+#panel-body{padding:16px 22px 24px;overflow-y:auto;flex:1}
+.p-sec{margin-bottom:18px}
+.p-sec-h{font-size:11px;font-weight:700;letter-spacing:1.5px;color:var(--txt-faint);text-transform:uppercase;margin-bottom:9px}
+.p-detail{font-size:14px;color:var(--txt-dim);line-height:1.75}
+.p-detail li{margin-left:18px;margin-bottom:6px}
+.p-detail p{margin-bottom:8px}
+.p-detail b{color:var(--txt);font-weight:600}
+.p-detail .neutral{color:var(--txt-dim)}
+.score-table{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.st-row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.st-row:last-child{border-bottom:none}
+.st-head{background:var(--panel2)}
+.st-cell{flex:1;padding:11px 14px;font-size:13px;color:var(--txt-dim)}
+.st-cell.st-h{font-size:11px;letter-spacing:1px;color:var(--txt-faint);text-transform:uppercase}
+.st-cell.st-exam{font-weight:600;color:var(--txt)}
+.st-cell.st-val{font-weight:800;font-size:16px;color:var(--accent);text-align:center}
+.st-hl{background:linear-gradient(90deg,rgba(217,154,27,.10),transparent)}
+.st-hl .st-cell.st-val{color:var(--gold)}
+.st-note-row{background:var(--bg2)}
+.st-note{padding:6px 14px;font-size:12px;color:var(--good)}
+.st-note-row{border-bottom:1px solid var(--line)}
+
+/* 数字揭晓 */
+.stat-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.stat{flex:1;min-width:110px;border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:var(--panel);text-align:center}
+.stat .v{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--txt)}
+.stat .v.gold{color:var(--gold)}.stat .v.hot{color:var(--hot)}.stat .v.green{color:var(--good)}
+.stat .k{font-size:11px;color:var(--txt-faint);margin-top:4px}
+.replay{font-size:11px;color:var(--accent);margin-top:8px;opacity:.8}
+.replay:hover{opacity:1}
+
+/* 评分条 */
+.score{display:flex;flex-direction:column;gap:12px;margin:6px 0}
+.score .s-row{display:flex;align-items:center;gap:12px}
+.score .s-label{width:96px;font-size:13px;color:var(--txt-dim);flex-shrink:0}
+.score .s-track{flex:1;height:12px;border-radius:6px;background:var(--panel);overflow:hidden;position:relative}
+.score .s-fill{height:100%;width:0;border-radius:6px;transition:width 1s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.score .s-val{width:70px;text-align:right;font-size:13px;font-weight:700;color:var(--txt);font-variant-numeric:tabular-nums}
+.score .s-max{font-size:11px;color:var(--txt-faint);font-weight:400}
+
+/* 引文卡 */
+.quote{border-left:3px solid var(--gold);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 14px;margin:6px 0;
+  font-size:13.5px;color:var(--txt);line-height:1.7;font-style:normal}
+.quote .q-src{display:block;font-size:11px;color:var(--txt-faint);margin-top:6px;font-style:normal}
+
+/* 证据出处折叠 */
+details.src{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0}
+details.src summary{padding:11px 14px;font-size:12px;color:var(--txt-dim);cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.src summary::before{content:"▸";color:var(--txt-faint);transition:.2s}
+details.src[open] summary::before{transform:rotate(90deg)}
+details.src .src-body{padding:0 14px 13px;font-size:12px;color:var(--txt-dim);line-height:1.7;border-top:1px solid var(--line);padding-top:11px}
+details.src .src-body code{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;word-break:break-all}
+.kaikou{background:rgba(217,138,27,.08);border-left:3px solid var(--warn);border-radius:0 10px 10px 0;padding:10px 13px;margin:8px 0;font-size:12px;color:var(--txt-dim);line-height:1.6}
+
+/* 链接按钮 */
+.links{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.links a{padding:9px 15px;border-radius:9px;font-size:13px;font-weight:600;text-decoration:none;color:var(--accent);
+  border:1px solid rgba(59,111,224,.4);transition:.2s}
+.links a:hover{background:rgba(59,111,224,.1)}
+
+/* 画廊 */
+.gallery{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#f0f2f8}
+.gallery .g-frame{width:100%;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gallery img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.gallery .g-cap{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;font-size:12px;color:#4a5468;
+  background:linear-gradient(transparent,rgba(255,255,255,.9))}
+.gallery .g-tag{position:absolute;top:10px;left:12px;font-size:10px;font-weight:700;letter-spacing:1px;color:#fff;
+  background:var(--gold);padding:3px 8px;border-radius:6px}
+.g-nav{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.g-nav button{padding:7px 12px;border-radius:8px;font-size:12px;color:var(--txt-dim);border:1px solid var(--line);transition:.2s}
+.g-nav button:hover{color:var(--txt)}
+.g-nav button.on{color:var(--accent);border-color:var(--accent);background:rgba(59,111,224,.1)}
+
+/* 关联跳转 */
+.related{display:flex;gap:8px;flex-wrap:wrap}
+.related button{padding:7px 12px;border-radius:8px;font-size:12px;color:var(--accent);border:1px solid rgba(59,111,224,.35);transition:.2s}
+.related button:hover{background:rgba(59,111,224,.1)}
+
+/* 待解锁 */
+.lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:40px 20px;text-align:center}
+.lock .lk-ic{width:60px;height:60px;border-radius:50%;border:1px dashed var(--line-hi);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--txt-faint)}
+.lock .lk-t{font-size:16px;font-weight:700;color:var(--txt-dim)}
+.lock .lk-d{font-size:12.5px;color:var(--txt-faint);max-width:300px}
+
+/* 讲稿层 */
+#tele{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);z-index:60;width:min(720px,92vw);
+  background:rgba(255,255,255,.96);border:1px solid var(--line-hi);border-radius:14px;padding:16px 20px;
+  box-shadow:0 12px 40px rgba(30,40,70,.18);opacity:0;pointer-events:none;transition:.25s}
+#tele.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#tele .t-head{font-size:11px;letter-spacing:2px;color:var(--gold);text-transform:uppercase;margin-bottom:8px;display:flex;justify-content:space-between}
+#tele .t-body{font-size:15px;line-height:1.75;color:var(--txt)}
+#tele .t-tip{font-size:11px;color:var(--txt-faint);margin-top:10px}
+
+/* 遮罩 + 对照视图 */
+#overlay{position:fixed;inset:0;background:rgba(20,26,45,.32);backdrop-filter:blur(4px);z-index:45;opacity:0;pointer-events:none;transition:.25s}
+#overlay.show{opacity:1;pointer-events:auto}
+#contrast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:46;width:min(880px,94vw);
+  background:var(--bg2);border:1px solid var(--line-hi);border-radius:18px;padding:26px;opacity:0;pointer-events:none;transition:.25s}
+#contrast.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+#contrast h3{font-size:18px;font-weight:800;margin-bottom:16px}
+#contrast .ct-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+#contrast .ct-side{border-radius:12px;padding:16px;background:var(--panel)}
+#contrast .ct-side .ct-label{font-size:11px;letter-spacing:1px;color:var(--txt-faint);margin-bottom:8px;text-transform:uppercase}
+#contrast .ct-side .ct-text{font-size:16px;font-weight:700;line-height:1.6}
+#contrast .ct-side.left .ct-text{color:var(--accent)}
+#contrast .ct-side.right .ct-text{color:var(--gold)}
+#contrast .ct-mid{display:flex;gap:8px;align-items:center;justify-content:center;margin:4px 0 16px;flex-wrap:wrap}
+#contrast .ct-mid .mp{font-size:12px;color:var(--txt-dim);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+#contrast .ct-mid .arrow{color:var(--txt-faint)}
+#contrast .ct-close{position:absolute;top:16px;right:18px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);color:var(--txt-dim)}
+#contrast .ct-close:hover{color:var(--txt)}
+
+/* 提示条 */
+#hint{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:48;background:var(--panel);
+  border:1px solid var(--line-hi);border-radius:10px;padding:10px 16px;font-size:12.5px;color:var(--txt-dim);transition:.3s;opacity:0}
+#hint.show{opacity:1}
+
+@media (max-width:900px){
+  #stations{grid-template-columns:repeat(2,1fr)}
+  .stA,.stB,.stC,.stD{grid-column:span 1}
+  .stC{grid-column:span 2}
+  #nav{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+
+<header id="topbar">
+  <div id="brand"><span class="dot"></span>个人时光机<span class="sub">· 年终述职</span></div>
+  <nav id="nav">
+    <button data-jump="A">起点 · S1</button>
+    <button data-jump="B">中段 · S2</button>
+    <button data-jump="C">现在 · 答辩</button>
+    <button data-jump="D">未来</button>
+  </nav>
+  <div id="spacer"></div>
+  <div id="hud">
+    <div id="explore"><span>已点亮</span><b id="exp-num">0</b><span>/ 18</span><div class="bar"><div class="fill" id="exp-fill"></div></div></div>
+    <button class="icon-btn" id="btn-index" title="索引 ( / )">索引</button>
+    <button class="icon-btn" id="btn-tele" title="讲稿 ( T )">讲稿 T</button>
+    <button class="icon-btn" id="btn-tour">开始导览</button>
+  </div>
+</header>
+
+<main id="stage">
+  <div id="console">
+    <div id="hero">
+      <div class="kicker">一年，一台可以随意翻看的时间机器</div>
+      <h1>从「我要做一个公网能访问的网页」，到真的被人打开</h1>
+      <p class="lead">四个站点，十八个节点，自由点开。最亮的那一片是 S2 期末答辩；贯穿底部的，是一条从「敢出声」到「被访问」的链路。</p>
+    </div>
+    <div id="stations"></div>
+    <section id="axis">
+      <div class="ax-head">
+        <div class="ax-title">贯穿轴 · 从宣言到兑现</div>
+        <div class="ax-note">点击里程碑，对应节点同步点亮；可首尾同屏对照</div>
+        <button id="btn-contrast">首尾对照 ↺</button>
+      </div>
+      <div id="axis-track"></div>
+    </section>
+  </div>
+</main>
+
+<div id="panel">
+  <div id="panel-head">
+    <div>
+      <div class="p-type" id="p-type"></div>
+      <div class="p-title" id="p-title"></div>
+      <div class="p-station" id="p-station"></div>
+    </div>
+    <button id="panel-close">✕</button>
+  </div>
+  <div id="panel-body"></div>
+</div>
+
+<div id="overlay"></div>
+<div id="contrast">
+  <button class="ct-close" id="ct-close">✕</button>
+  <h3>首尾同屏 · 那句话，做出来了</h3>
+  <div class="ct-grid">
+    <div class="ct-side left"><div class="ct-label">当年 · 起点宣言</div><div class="ct-text">「我要做一个能在公网上被访问到的网页」</div></div>
+    <div class="ct-side right"><div class="ct-label">如今 · 兑现</div><div class="ct-text">挂载到企业级小程序下面的测试分支，通过内网穿透被人访问到</div></div>
+  </div>
+  <div class="ct-mid" id="ct-mid"></div>
+</div>
+
+<div id="tele">
+  <div class="t-head"><span>口播稿</span><button id="tele-close" style="color:var(--txt-faint)">✕</button></div>
+  <div class="t-body" id="tele-body"></div>
+  <div class="t-tip">按 T 关闭 · 投屏时建议折叠</div>
+</div>
+
+<div id="hint"></div>
+
+<script>
+"use strict";
+/* ================= 数据 ================= */
+const S = {
+  A:{name:"起点 · S1", tag:"Station A", sub:"四个节点"},
+  B:{name:"中段 · S2", tag:"Station B", sub:"四个节点"},
+  C:{name:"现在 · S2 期末答辩", tag:"Station C", sub:"六个节点 · 最重"},
+  D:{name:"未来", tag:"Station D", sub:"三个节点"}
+};
+
+const NODES = [
+  {
+    id:"A1", st:"A", type:"项目 · 里程碑 P1", weight:"high",
+    title:"第一个部署在 GitHub Pages 上、能被公网访问的网页",
+    hint:"控制台代码备份 · 起点站核心",
+    detail:["<p>S1 答辩项目<b>「控制台代码备份」</b>；线上站点标题「ncnmb的欧陆风云4日志」；仓库 <b>eu4Blog_ncnmb</b>，简介「欧陆风云4战报与工具网站」。</p>",
+      "<p>在百度贴吧<b>欧陆风云4吧</b>发帖《【控制台代码备份】写了一个网页存储了控制台，君主特质，常用事件》公开发布链接、收集使用反馈。</p>",
+      "<p>功能：控制台代码速查、实用事件 ID、君主特质、国家战报、图片资源下载、<b>关键词搜索（不用走后端）</b>；基于 Bootstrap 5 响应式。</p>",
+      "<p class='neutral'>站点首页多数栏目标注「施工中！尚未完成」，README 也写「目前仅有阿尔达比勒一篇战报」——第一个项目<b>没能持续维护</b>。</p>"],
+    stats:[{v:"5030",k:"帖子阅读"},{v:"109",k:"星形收藏"},{v:"29",k:"回复"}],
+    quote:"自认为这个轻量化的搜索功能还是蛮好用的，不用走后端……程序员小白第一次做项目，星星多了我答辩也能吹一吹。",
+    quoteSrc:"贴吧主楼原文",
+    links:[
+      {t:"打开当年的仓库",u:"https://github.com/qsxes/eu4Blog_ncnmb"},
+      {t:"打开当年的网页",u:"https://qsxes.github.io/eu4Blog_ncnmb/"},
+      {t:"看当年的帖子",u:"https://tieba.baidu.com/p/10594342939"}
+    ],
+    src:["贴吧帖 tieba.baidu.com/p/10594342939（及首屏截图：阅读 5030 / 回复 29 / 赞 66 / 星形收藏 109 / 分享 1）",
+      "仓库 github.com/qsxes/eu4Blog_ncnmb（README 项目结构与主要功能）",
+      "部署页 qsxes.github.io/eu4Blog_ncnmb/",
+      "本人口述：S1 答辩项目、没能持续维护"],
+    kaikou:"口径说明：109 是贴吧的「星形收藏」，不是 GitHub star；数据来自「当年那个帖子」的首屏截图。",
+    tele:"这一站是 S1 的答辩项目，控制台代码备份。我做了个欧陆风云4 的静态网页，存控制台代码、君主特质和常用事件，还写了个不用走后端的轻量化搜索。发到贴吧让人来用。后来那个帖子有五千多次阅读、一百多个收藏，那是我第一次把东西放到公网上、真的被别人打开。不过第一次做，不少栏目后来一直停在「施工中」，没能接着维护下去——后面几年补上的，其实就是这一部分。",
+    rel:["A2","A3","B2","C5"]
+  },
+  {
+    id:"A2", st:"A", type:"成绩", weight:"light",
+    title:"结业操作 99 / 理论 98",
+    hint:"起点站 · 把题做对",
+    detail:["<p>理论 98 为该表可见范围内最高；<b>「把题做对」</b>这件事练扎实了。</p>"],
+    stats:[{v:"99",k:"操作"},{v:"98",k:"理论"}],
+    src:["第一学期成绩.jpg（KTSPS1 学员成绩表，向珅葳行）"],
+    note:"中间有波动，后来接上了。",
+    tele:"期末操作 99、理论 98，理论是全班最高。中间也有过起伏，但这一段我记住的是基础被练扎实了。",
+    rel:["B1","A1"]
+  },
+  {
+    id:"A3", st:"A", type:"叙事 · 里程碑 P0", weight:"mid",
+    title:"「我要做一个能在公网上被访问到的网页」",
+    hint:"起点宣言 · 敢出声",
+    detail:["<p>这句话是 S1 一次班会上立下的目标。当时说出来，在场不少人——包括我自己，都觉得是不是操之过急了。</p>",
+      "<p>结果没过几周，我就去研究了 Git 和 GitHub Pages，把第一个网页真正部署了上去。<span class='neutral'>这是本人口述的起点宣言与兑现过程。</span></p>"],
+    quote:"我要做一个能在公网上被访问到的网页",
+    quoteSrc:"本人口述 · S1 班会起点宣言",
+    src:["本人口述（S1 班会立下目标；几周后研究 Git 与 GitHub Pages 完成部署，与 A1 控制台备份互相印证）"],
+    tele:"这台时光机真正想讲的，是这句话。它是 S1 一次班会上说出来的。当时不少人都觉得我操之过急，其实我自己心里也没底。结果没过几周，我就去研究了 Git 和 GitHub Pages，真的把第一个网页部署上去了。这句话说出来的时候只是个想法，但后来我把它变成了真的。",
+    rel:["A1","C5"]
+  },
+  {
+    id:"A4", st:"A", type:"成绩汇总", weight:"high",
+    title:"这一年的考试",
+    hint:"起点站 · 成绩汇总",
+    detail:["<p>两次期末结业考，成绩一览。</p>"],
+    scoreTable:{
+      cols:["考试","科目 / 项","成绩"],
+      rows:[
+        {exam:"S1 期末结业考", sub:"操作 / 理论", val:"99 / 98", hl:true, note:"理论全班最高"},
+        {exam:"S2 期末结业考", sub:"操作 / 理论", val:"100 / 100", hl:true, note:"双百 · 全班仅两人"}
+      ]
+    },
+    note:"口径说明：仅列两次结业考；不写具体年月日。",
+    src:["第一学期成绩.jpg（KTSPS1：操作 99 / 理论 98）",
+      "第二学期成绩.png（KTSPS2：操作 100 / 理论 100）"],
+    tele:"两次结业考放在一起看。S1 期末操作 99、理论 98，理论全班最高；S2 期末是双百，全班只有两个人。从 197 到 200，基础这块，我后来是接住了。",
+    rel:["A2","B1"]
+  },
+  {
+    id:"B1", st:"B", type:"成绩", weight:"light",
+    title:"操作 100 / 理论 100",
+    hint:"中段 · 双百",
+    detail:["<p>从 197 到 200；<b>全班仅两人双百</b>。</p>"],
+    stats:[{v:"100",k:"操作"},{v:"100",k:"理论"}],
+    anim:"197→200",
+    src:["第二学期成绩.png（KTSPS2 学员成绩表，向珅葳行）"],
+    tele:"到 S2 是双百。看起来只比上次多 3 分，但对我更像是确认了：基础这块不用再反复担心，可以把精力放到别处。",
+    rel:["A2","B2"]
+  },
+  {
+    id:"B2", st:"B", type:"项目 · 里程碑 P2", weight:"mid",
+    title:"考勤管理系统 + 远程部署 + 迭代更新",
+    hint:"中段 · 第一次把部署写进项目",
+    detail:["<p>第一次把<b>「部署」和「迭代」</b>写进项目里。</p>"],
+    src:["S2 项目答辩.xlsx → S2 图书管理系统 J11"],
+    tele:"之后是考勤管理系统，带远程部署和迭代更新。从这一步开始，我关心的事从「能不能跑」变成「别人能不能一直用」。",
+    rel:["B1","C4"]
+  },
+  {
+    id:"B3", st:"B", type:"非学业", weight:"mid",
+    title:"乐于助人",
+    hint:"中段 · 帮到别人",
+    detail:[
+      "<p><b>推动隐私备案</b>：发现我们的小程序挂载在学校小程序下作为开发分支，但学校小程序没做隐私备案，导致拿不到相册、地址权限，相关功能无法实现；我汇报给了教员，推动学校提交备案，解决了这个问题。</p>",
+      "<p><b>帮同学排障</b>：帮助班上的黄肇庭、贺文涛解决了「AI 提示词抓不到重点、登录解决不了」的问题。</p>"
+    ],
+    src:["本人口述（隐私备案推动、帮同学排障两件事）"],
+    tele:"说到帮人，有两件事我觉得值得记。一个是隐私备案：我们的程序挂在学校的小程序下面当开发分支，但学校那边没做隐私备案，相册、地址这些权限都拿不到，功能做不出来。我发现了，就去跟教员说，最后推动学校把备案补上了。还有平时帮班上的黄肇庭、贺文涛，他们用 AI 写提示词老抓不住重点、登录也卡住，我帮着一起解决了。",
+    rel:["C6"]
+  },
+  {
+    id:"B4", st:"B", type:"里程碑 P3", weight:"mid",
+    title:"通过内网穿透被人访问到",
+    hint:"中段 · 关键一步",
+    detail:[
+      "<p>用<b>贝锐花生壳</b>（就是做向日葵远程控制的那家公司）做的内网穿透，让本机上的东西也能从外面打开。<span class='neutral'>与 P4 的公网部署是不同阶段/方式，不合并成同一件事。</span></p>",
+      "<p>这个技术最早不是为学习学的：放假回来，班上让每个人说自己放假做了什么，我说的是<b>做了泰拉瑞亚联机</b>——花生壳就是那会儿做游戏联机时了解到的。<span class='neutral'>后来做小程序真机测试，正好把这套东西用上了。</span></p>",
+      "<p>后来贝锐还专门打电话来问我拿内网穿透干什么，我当时有点摸不着头脑，就说是做小程序真机测试；对方接着问上线了没有，我说是答辩用的。<span class='neutral'>这个小插曲，正好说明一个学生拿内网穿透做小程序真机测试，连厂商都觉得少见。</span></p>"
+    ],
+    src:["本人口述（花生壳最早用于泰拉瑞亚联机、后用于小程序真机测试、厂商来电核实用途）"],
+    tele:"中间还试过内网穿透，用的是贝锐的花生壳，就是做向日葵远程控制那家公司。其实这东西最早不是为学习学的——放假回来，班上让每个人说说自己放假干了啥，我说的就是做了泰拉瑞亚联机，花生壳就是那会儿做游戏联机时知道的。后来做小程序真机测试，正好把这套东西用上了。挺有意思的是，贝锐还专门打电话问我拿内网穿透干什么，我一开始有点摸不着头脑，就说做小程序真机测试；人家接着问上线了没有，我说是答辩用的。这一步不漂亮，但很关键。",
+    rel:["C4","C5"]
+  },
+  {
+    id:"C1", st:"C", type:"叙事 · 站点入口", weight:"core",
+    title:"S2 期末答辩 · 这一年印象最深的一次",
+    hint:"现在 · 答辩站入口",
+    detail:["<p>全场唯一允许整屏素材位的站点入口。</p>",
+      "<p class='neutral'>这场答辩大家都亲身经历过，无需现场照片佐证；用项目汇报封面作整屏背景。</p>"],
+    gallery:[{s:"cover.png",cap:"项目汇报封面（非答辩现场照片）",tag:"整屏素材"}],
+    src:["s2答辩.png（答辩表与格物3D商城行）"],
+    tele:"时光机停在这儿。S2 的期末答辩是这一年我印象最深的一次。不是因为分数，是因为那天讲的东西和以前不一样——以前讲一次练习，这次讲一个自己在做的产品。",
+    rel:["C2","C3","A3"]
+  },
+  {
+    id:"C2", st:"C", type:"成绩 · 高光", weight:"core",
+    title:"93 分 · 全班第一",
+    hint:"现在 · 唯一 9 分",
+    badge:{t:"高光",cls:"badge-hot"},
+    detail:["<p>完成(30) 28 · 代码规范(20) 18 · 易用性(10) <b>9</b>，总评 <b>93</b>。其中易用性 9 分为全场唯一。</p>",
+      "<p>该表 13 人参与、11 人通过、通过率 84.62%。</p>"],
+    score:[{k:"代码规范",v:18,max:20},{k:"易用性",v:9,max:10}],
+    quote:"声音洪亮。流程完成。",
+    quoteSrc:"答辩表备注原文",
+    src:["s2答辩.png（格物3D商城行全部数值与备注原文）"],
+    kaikou:"口径说明（本人说明，投屏默认折叠）：S1/S2 答辩均为演示 + 功能介绍，评委没有真正 review 代码规范，也没有系统测试潜在 bug。「代码规范(20)」是评分表原始列名，该列实际依据是介绍与演示过程中有没有出现 bug，不代表代码质量或代码评审结果。评分表的「完成(30) 28」基本是默认给分，评委未朝 100 分方向深评；我靠的是易用性 9 分——全场唯一，是「出彩」让我脱颖而出，而不是别人没完成、或我没完成什么目标。",
+    tele:"结果是 93 分，全班第一。易用性那一栏全场只有我拿了 9 分。备注里写的是「声音洪亮、流程完成」。这张表上不少人被提醒声音太小、太紧张，所以这句其实比分数更让我高兴：东西做完了，我也把它讲清楚了。分数不是我比别人多完成了多少，是这个项目本身做得比较出彩。",
+    rel:["C1","C3","C6"]
+  },
+  {
+    id:"C3", st:"C", type:"项目 · 视觉最高点", weight:"max",
+    title:"格物3D商城 · 新型创意类型",
+    hint:"现在 · 3D 预览 + AI 导购",
+    badge:{t:"最重",cls:"badge-hot"},
+    detail:["<p>面向高客单、强决策属性的家居电商，把「看图选购」升级为<b>「可旋转、可缩放、可追问」</b>的购前决策体验。</p>",
+      "<p><b>为什么是「新型创意类型」</b>：开发背景原话——「我就想试一试【如果将3d模型与ai导购放入小程序电商中会怎么样？】前者我从未见过有类似实现……这二者从未在小程序电商中出现过」。<span class='neutral'>这是文档原文，不是老师评语。</span></p>",
+      "<p><b>3D</b>：模型来自亚马逊开源数据集，单文件组件；C 端 uni-app + xr-frame 微信小程序内预览与交易。</p>",
+      "<p><b>AI 导购</b>：联入阿里云百炼 RAG 知识库；后端扫描分类、商品、SKU、评论合成文档，<b>500 字一切片</b>，按问题返回最多五个最接近切片，前端自动渲染为商品链接。</p>",
+      "<p><b>四端协作</b>：Java 21 + Servlet + MyBatis（单体 WAR，无 Spring）／ Vue 3 + Element Plus ／ uni-app + xr-frame ／ MySQL。规模：商品 201、SKU 1202、3D 模型 200、分类 715、行政区划录入 43145。</p>"],
+    gallery:[
+      {s:"cover.png",cap:"项目封面汇报页",tag:"汇报信息图"},
+      {s:"arch.png",cap:"项目全景 · 四端协作",tag:"汇报信息图"},
+      {s:"flow-c.png",cap:"C 端 · 一条买完的路",tag:"汇报信息图"},
+      {s:"flow-b.png",cap:"B 端 · 商品怎么进来，钱怎么退回去",tag:"汇报信息图"},
+      {s:"demo-3d.png",cap:"3D 商品详情 · 可旋转模型",tag:"效果"},
+      {s:"demo-3d-preview.png",cap:"3D 模型预览弹窗 · 点击旋转 / 滚轮缩放",tag:"效果"},
+      {s:"demo-ai.png",cap:"AI 导购对话 · 推荐布艺床",tag:"效果"}
+    ],
+    src:["s2答辩.png 备注原文（加入了大模型，被评为新型创意类型。3D模型预览）",
+      "格物·3d模型与ai导购小程序电商需求实现分析.md（开发背景 / 定位与商业价值 / 用户端功能 / 管理端功能 / 技术栈选型）",
+      "图片和附件/image 43.png（四端协作与规模）、image 55.png（封面）、image 50.png（3D 详情）、image 1.png（3D 预览弹窗）、image 45.png（AI 导购）"],
+    tele:"项目叫格物3D商城，从头到尾是我一个人做的。当时的想法很直接：3D 模型和 AI 导购这两样东西，从没在小程序电商里一起出现过，我想试试可不可行。所以做了能转着看的商品 3D 预览，模型来自亚马逊的开源数据集；另一边把阿里云百炼的 RAG 知识库接进导购，回答里直接渲染成商品链接。整套是四端：Java Servlet 后端、Vue 3 管理端、uni-app 小程序端和 MySQL。这一年大家都在用 AI，我想的方向不太一样——不是让它替我把代码写完，而是让它成为产品的一部分。最后被评为「新型创意类型」，我觉得评的就是这个。",
+    rel:["C2","C4","C6"]
+  },
+  {
+    id:"C4", st:"C", type:"工程化 · 里程碑 P4", weight:"core",
+    title:"公网 → 小程序备案 → 真机测试",
+    hint:"现在 · 从能跑到能上线",
+    detail:["<p>备注原文「上传到了公网，小程序进行了备案，可以进行真机测试。」</p>",
+      "<p>需求文档佐证的「上线级」工程细节：微信支付 V3 回调、隐私协议与腾讯地图定位、图片上传阿里云 OSS、登录 token + Redis 双向 map 鉴权、B 端运维台。<span class='neutral'>这是功能实现说明，不是答辩表评语，也不是部署证明。</span></p>",
+      "<p class='neutral'>口径说明（本人说明）：现阶段没有稳定可长期访问的公网链接；内网穿透拿到的临时公网链接不稳定，真机测试一次也只支持一个人。所以「上传公网 / 备案 / 真机测试」指的是打通了完整链路，而不是已经面向公众长期开放运营。</p>"],
+    src:["s2答辩.png 备注原文；公网链接现状为本人口述"],
+    tele:"还有一件事我挺在意的：它不只是本地能跑。上传到了公网，小程序做了备案，可以真机测试。不过我得说清楚，现在还没有一个能长期稳定访问的公网地址，内网穿透拿到的临时链接不稳，真机测试一次也只能进一个人。所以这几步的意义，是我把「从演示到能上线」这条完整链路打通了——不是它已经面向公众长期开放。从「演示给老师看」到「别人真的能打开用」，中间多出来的这几步，是我这一年学到的最实在的部分。",
+    rel:["C3","C5","B2","B4"]
+  },
+  {
+    id:"C5", st:"C", type:"里程碑 P5 · 情感核心", weight:"core",
+    title:"挂载到企业级小程序下面的测试分支",
+    hint:"现在 · 宣言兑现",
+    badge:{t:"收束",cls:"badge-core"},
+    detail:["<p>本人口述：如今能做到挂载到企业级小程序下面的测试分支，通过内网穿透被人访问到。<span class='neutral'>与起点宣言构成首尾对照。</span></p>"],
+    src:["本人口述（与 s2答辩.png 的公网/备案/真机测试互为佐证，不把口述写成答辩表原文）"],
+    tele:"所以最让我有触动的不是 93 分。是一开始我说要做个公网能访问的网页，到今天，东西挂到了企业级小程序的测试分支下面，能通过内网穿透被人真的打开。说出去的话，这一年我把它做出来了。",
+    rel:["A3","C4","B4"],
+    contrast:true
+  },
+  {
+    id:"C6", st:"C", type:"归纳 · 非学业收束", weight:"core",
+    title:"助人 / 表达 / 工程化 / AI 使用观",
+    hint:"现在 · 交付意识",
+    detail:["<p>四枚徽标，汇成「交付意识」。<span class='neutral'>为归纳表述，非原始评语。</span></p>",
+      "<p><b>助人</b> → 推动学校隐私备案、帮同学排障（黄肇庭、贺文涛）；<b>表达</b> → 答辩表「声音洪亮」；<b>工程化</b> → 四端协作与微信支付 V3 / 备案 / 真机测试（证据落在部署链路，不落在「代码规范」列）；<b>AI 使用观</b> → 阿里云百炼 RAG 导购是把大模型做成产品功能，不是让 AI 代写代码。</p>"],
+    badges:["助人","表达","工程化","AI 使用观"],
+    src:["本人口述（推动隐私备案、帮黄肇庭/贺文涛排障）、s2答辩.png（声音洪亮 / 公网备案真机 / 加入大模型）、需求文档（四端协作 / 百炼 RAG / 支付与鉴权）"],
+    tele:"这次答辩印象最深，是把几件课本外的东西凑到了一起：帮别人解决实际问题、把流程讲完整、让项目真的能上线、还有用 AI 的方式。这一年我最大的变化，大概是开始按「这个东西能不能交付给别人」来要求自己。",
+    rel:["B3","C2","C3","C4"]
+  },
+  {
+    id:"D1", st:"D", type:"不足 · 下一年的起点", weight:"mid",
+    title:"从答辩到真实场景",
+    hint:"未来 · 从演示级到可交付级",
+    detail:["<p>要说不足，不是分数，也不是代码评审——是<b>它还停留在「答辩演示」这一步</b>：能真机测试、能跑通，但离真实场景里长期被人用起来，还有距离。</p>",
+      "<p>答辩验证的是「讲得清楚、演示得稳」，评的是<b>出彩度</b>；真正要补的，是让项目落到<b>实际场景的使用</b>里，而不是一件单纯的答辩作品。</p>",
+      "<p class='neutral'>回头看第一个项目，它停在「施工中」就没再往下走；这一年我最大的变化，是开始问自己——这个东西能不能真的被人长期用起来。这个问题，就是下一年要去回答的。</p>"],
+    src:["本人口述（不足在于「答辩演示 → 真实场景使用」的跨越，而非代码评审或分数）"],
+    tele:"说到不足，我觉得不是分数，也不是代码评审，是它还停在「答辩演示」这一步——能真机测试、能跑通，但离真实场景里长期被人用起来还有距离。答辩评的是出彩度，那天证明的是我讲得清楚、演示得稳；真正要补的，是让项目落到实际使用里，而不是一件单纯的答辩作品。回头看第一个项目，它停在「施工中」就没再往下走了；这一年我最大的变化，是开始问自己——这个东西能不能真的被人长期用起来。这个问题，就是下一年要去回答的。",
+    rel:["D2","A1"]
+  },
+  {
+    id:"D2", st:"D", type:"展望", weight:"mid",
+    title:"主动去找真实的工作",
+    hint:"未来 · 下一年方向",
+    detail:[
+      "<p>下一年想做的事，说到底是<b>主动去找活干</b>——去做有真实价值、真实需求、真实市场的项目，最好还能和人合作。</p>",
+      "<p>协作上想试试<b>对接他人</b>：我提需求，比如美术、配音这些方面，去找人对齐、一起做；或者<b>和他人一起写</b>一个项目。</p>",
+      "<p>项目的方向，脑子里有几个：</p>",
+      "<ul><li>游戏向：某个游戏的<b>存档修改器</b>、老游戏的<b>反编译和汉化</b>、某个游戏的 <b>wiki</b></li><li>现实向：小程序点单系统、餐饮的订单统计这类<b>真实落地需求</b></li></ul>",
+      "<p>无论自己立项，还是承接别人的需求，这种<b>真实项目</b>都能让我的社会化能力和经验再上一层楼。</p>"
+    ],
+    src:["本人口述（下一年方向与项目设想）"],
+    tele:"说说明年。我想主动去找点有真实价值、真实需求、真实市场的事情做，最好还能跟人合作。比如我提美术、配音这些方面的需求，去和别人对接；或者跟别人一起写一个项目——像某个游戏的存档修改器、老游戏的反编译和汉化、一个游戏的 wiki，也可以是现实里的真需求，比如小程序点单系统、餐饮的订单统计。不管是自己立项还是接别人的活，这种实际项目都能让我的社会化和经验再往上走一层。",
+    rel:["D1","D3"]
+  },
+  {
+    id:"D3", st:"D", type:"收尾", weight:"light",
+    title:"下一站见",
+    hint:"未来 · 致谢",
+    detail:["<p>这台时光机本身就是用 AI 做的。<span class='neutral'>当年需求文档最后一节「经历体会」留了白，这次的时光机算是把它补上。</span></p>"],
+    src:[],
+    tele:"最后，这台时光机本身就是我用 AI 做的。做这一年总结的方式，也算是我这一年的一个答案。谢谢各位老师、谢谢一起做项目的同学，我们下一站见。",
+    rel:["D1","D2"]
+  }
+];
+
+const AXIS = [
+  {id:"P0",t:"起点宣言 · 敢出声",src:"本人口述",node:"A3"},
+  {id:"P1",t:"控制台代码备份 · 第一个公网网页",src:"贴吧帖 + 仓库 + 线上站点",node:"A1"},
+  {id:"P2",t:"远程部署",src:"S2 图书管理系统 J11",node:"B2"},
+  {id:"P3",t:"内网穿透（花生壳）被人访问到",src:"本人口述",node:"B4"},
+  {id:"P4",t:"公网 + 小程序备案 + 真机测试",src:"s2答辩.png 备注",node:"C4"},
+  {id:"P5",t:"企业级小程序测试分支",src:"本人口述",node:"C5"}
+];
+
+const CONTRAST_MID = ["P1 被看见","P2 迭代更新","P3 内网穿透","P4 备案真机"];
+
+/* ================= 状态 ================= */
+const byId = {}; NODES.forEach(n=>byId[n.id]=n);
+let lit = new Set(JSON.parse(localStorage.getItem("tm_lit")||"[]"));
+let cur = null;
+let teleOn = false;
+let tourIdx = -1, tourTimer = null;
+const TOUR = ["A1","A2","A3","A4","B1","B2","B3","B4","C1","C2","C3","C4","C5","C6","D1","D2","D3"];
+
+/* ================= 渲染 ================= */
+function stars(){
+  const el=document.getElementById("stars"); let s="";
+  const colors=["#3b6fe0","#8a5cf6","#d99a1b","#e0456a","#1f9d6a"];
+  for(let i=0;i<70;i++){const x=Math.random()*100,y=Math.random()*100,r=Math.random()*1.6+.4,o=Math.random()*.35+.08;
+    const c=colors[Math.floor(Math.random()*colors.length)];
+    s+=`<circle cx="${x}%" cy="${y}%" r="${r}" fill="${c}" opacity="${o}"/>`;}
+  el.innerHTML=`<svg width="100%" height="100%" style="position:absolute">${s}</svg>`;
+}
+
+function buildStations(){
+  const wrap=document.getElementById("stations"); wrap.innerHTML="";
+  const order=["A","B","C","D"];
+  order.forEach(k=>{
+    const sec=document.createElement("div");
+    sec.className="station st"+k; sec.id="st-"+k;
+    sec.innerHTML=`<div class="st-head"><span class="st-tag">${S[k].tag}</span><span class="st-name">${S[k].name}</span></div>
+      <div class="nodes"></div>`;
+    const box=sec.querySelector(".nodes");
+    NODES.filter(n=>n.st===k).forEach(n=>{
+      const d=document.createElement("div");
+      d.className="node w weight-"+n.weight; d.id="node-"+n.id; d.dataset.id=n.id;
+      let badge=n.badge?`<span class="n-badge ${n.badge.cls}">${n.badge.t}</span>`:"";
+      d.innerHTML=`<div class="n-type">${n.type}</div><div class="n-title">${n.title}</div><div class="n-hint">${n.hint||""}</div>${badge}`;
+      d.addEventListener("click",()=>open(n.id));
+      box.appendChild(d);
+    });
+    wrap.appendChild(sec);
+  });
+}
+
+function buildAxis(){
+  const track=document.getElementById("axis-track"); track.innerHTML="";
+  AXIS.forEach(m=>{
+    const d=document.createElement("div");
+    d.className="mile"; d.id="mile-"+m.id; d.dataset.node=m.node;
+    d.innerHTML=`<div class="m-id">${m.id}</div><div class="m-t">${m.t}</div><div class="m-src">${m.src}</div>`;
+    d.addEventListener("click",()=>open(m.node));
+    track.appendChild(d);
+  });
+}
+
+function paint(){
+  document.querySelectorAll(".node").forEach(el=>{
+    el.classList.toggle("lit", lit.has(el.dataset.id));
+  });
+  AXIS.forEach(m=>{document.getElementById("mile-"+m.id).classList.toggle("lit", lit.has(m.node));});
+  const n=lit.size;
+  document.getElementById("exp-num").textContent=n;
+  document.getElementById("exp-fill").style.width=(n/NODES.length*100)+"%";
+  if(n===NODES.length) showHint("全部节点已点亮 ✦");
+}
+
+/* ================= 面板 ================= */
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e;}
+
+function open(id){
+  const n=byId[id]; if(!n) return;
+  cur=n; lit.add(id); localStorage.setItem("tm_lit",JSON.stringify([...lit]));
+  paint();
+  document.getElementById("p-type").textContent=n.type;
+  document.getElementById("p-title").textContent=n.title;
+  document.getElementById("p-station").textContent=S[n.st].name;
+  const body=document.getElementById("panel-body"); body.innerHTML=""; body.scrollTop=0;
+
+  if(false){ // 预留：无待解锁节点
+    body.appendChild(el("div","lock",`<div class="lk-ic">🔒</div><div class="lk-t">${n.title}</div><div class="lk-d">${n.lockText||""}</div>`));
+  } else {
+    if(n.stats){
+      const dataSec=sec("数据",el("div","stat-row"));
+      const row=dataSec.querySelector(".stat-row");
+      n.stats.forEach(s=>{row.appendChild(el("div","stat",`<div class="v" data-val="${s.v}">0</div><div class="k">${s.k}</div>`));});
+      const rp=el("button","replay"); rp.textContent="↻ 重播数字";
+      rp.addEventListener("click",()=>animateStats(row));
+      dataSec.appendChild(rp);
+      body.appendChild(dataSec);
+      animateStats(row);
+    }
+    if(n.scoreTable){
+      const tb=el("div","score-table");
+      const th=el("div","st-row st-head");
+      n.scoreTable.cols.forEach(c=>th.appendChild(el("div","st-cell st-h",c)));
+      tb.appendChild(th);
+      n.scoreTable.rows.forEach(r=>{
+        const tr=el("div","st-row"+(r.hl?" st-hl":""));
+        tr.appendChild(el("div","st-cell st-exam",r.exam));
+        tr.appendChild(el("div","st-cell",r.sub));
+        const vc=el("div","st-cell st-val",r.val);
+        tr.appendChild(vc);
+        tb.appendChild(tr);
+        if(r.note){const nr=el("div","st-row st-note-row");nr.appendChild(el("div","st-note",r.note));tb.appendChild(nr);}
+      });
+      body.appendChild(sec("成绩汇总",tb));
+    }
+    if(n.score){
+      const sc=el("div","score");
+      n.score.forEach(s=>{
+        const row=el("div","s-row");
+        row.innerHTML=`<div class="s-label">${s.k}</div><div class="s-track"><div class="s-fill" data-w="${s.v/s.max*100}"></div></div><div class="s-val"><span class="vnum" data-v="${s.v}">0</span><span class="s-max"> / ${s.max}</span></div>`;
+        sc.appendChild(row);
+      });
+      body.appendChild(sec("评分",sc));
+      requestAnimationFrame(()=>{sc.querySelectorAll(".s-fill").forEach(f=>f.style.width=f.dataset.w+"%");
+        sc.querySelectorAll(".vnum").forEach(v=>countUp(v,parseInt(v.dataset.v)));});
+    }
+    if(n.anim){
+      const d=el("div","stat-row");
+      d.appendChild(el("div","stat",`<div class="v green" data-val="197">0</div><div class="k">起点</div>`));
+      d.appendChild(el("div","stat",`<div class="v gold" data-val="200">0</div><div class="k">S2</div>`));
+      body.appendChild(sec("计数",d));
+      animateStats(d);
+    }
+    if(n.quote){
+      body.appendChild(sec("引文",el("div","quote",n.quote+`<span class="q-src">—— ${n.quoteSrc||""}</span>`)));
+    }
+    if(n.detail && n.detail.length){
+      body.appendChild(sec("详情",el("div","p-detail",n.detail.join(""))));
+    }
+    if(n.badges){
+      const b=el("div","related");
+      n.badges.forEach(x=>{b.appendChild(el("button",null,x));});
+      body.appendChild(sec("徽标",b));
+    }
+    if(n.gallery){
+      const g=el("div");
+      g.appendChild(el("div","gallery",`<span class="g-tag">${n.gallery[0].tag||""}</span><div class="g-frame"><img id="g-img" src="assets/${n.gallery[0].s}" alt=""></div><div class="g-cap" id="g-cap">${n.gallery[0].cap||""}</div>`));
+      if(n.gallery.length>1){
+        const nav=el("div","g-nav");
+        n.gallery.forEach((gi,i)=>{
+          const b=el("button",i===0?"on":"",gi.cap.length>14?gi.cap.slice(0,14)+"…":gi.cap);
+          b.addEventListener("click",()=>{
+            document.getElementById("g-img").src="assets/"+gi.s;
+            document.getElementById("g-cap").textContent=gi.cap;
+            g.querySelector(".g-tag").textContent=gi.tag||"";
+            nav.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
+          });
+          nav.appendChild(b);
+        });
+        g.appendChild(nav);
+      }
+      body.appendChild(sec("素材画廊",g));
+    }
+    if(n.note){
+      body.appendChild(el("div","kaikou",n.note));
+    }
+    if(n.links){
+      const l=el("div","links");
+      n.links.forEach(x=>{const a=el("a",null,x.t);a.href=x.u;a.target="_blank";a.rel="noopener";l.appendChild(a);});
+      body.appendChild(sec("外链",l));
+    }
+    if(n.kaikou){
+      body.appendChild(sec("口径说明",el("div","kaikou",n.kaikou)));
+    }
+    if(n.rel && n.rel.length){
+      const r=el("div","related");
+      n.rel.forEach(x=>{const b=el("button",null,(byId[x]?byId[x].title:"")||x);b.title=x;b.addEventListener("click",()=>open(x));r.appendChild(b);});
+      body.appendChild(sec("关联跳转",r));
+    }
+    if(n.src && n.src.length){
+      const det=document.createElement("details"); det.className="src"; det.open=false;
+      det.innerHTML=`<summary>证据出处</summary><div class="src-body">${n.src.map(s=>`<div>${s}</div>`).join("")}</div>`;
+      body.appendChild(det);
+    }
+  }
+
+  if(n.tele){ setTele(n.tele); }
+  document.getElementById("panel").classList.add("open");
+  document.getElementById("overlay").classList.add("show");
+  if(n.contrast){ setTimeout(()=>showContrast(),350); }
+}
+
+function sec(title,inner){
+  const s=el("div","p-sec");
+  s.appendChild(el("div","p-sec-h",title));
+  s.appendChild(inner);
+  return s;
+}
+
+function animateStats(row){
+  row.querySelectorAll(".v[data-val]").forEach(v=>countUp(v,parseInt(v.dataset.val)));
+}
+function countUp(v,target){
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){v.textContent=target;return;}
+  const t0=performance.now(), dur=900;
+  function f(t){const p=Math.min((t-t0)/dur,1);const e=1-Math.pow(1-p,3);v.textContent=Math.round(target*e);if(p<1)requestAnimationFrame(f);}
+  requestAnimationFrame(f);
+}
+
+function closePanel(){
+  document.getElementById("panel").classList.remove("open");
+  document.getElementById("overlay").classList.remove("show");
+  cur=null;
+}
+
+/* ================= 贯穿轴对照 ================= */
+function showContrast(){
+  const mid=document.getElementById("ct-mid"); mid.innerHTML="";
+  CONTRAST_MID.forEach((x,i)=>{mid.appendChild(el("span","mp",x)); if(i<CONTRAST_MID.length-1)mid.appendChild(el("span","arrow","→"));});
+  document.getElementById("contrast").classList.add("show");
+}
+function hideContrast(){document.getElementById("contrast").classList.remove("show");}
+
+/* ================= 讲稿 ================= */
+function setTele(t){document.getElementById("tele-body").textContent=t;document.getElementById("tele").classList.add("show");teleOn=true;}
+function toggleTele(){
+  if(teleOn){document.getElementById("tele").classList.remove("show");teleOn=false;}
+  else if(cur&&cur.tele){setTele(cur.tele);}
+}
+
+/* ================= 提示 ================= */
+let hintTimer=null;
+function showHint(t){const h=document.getElementById("hint");h.textContent=t;h.classList.add("show");clearTimeout(hintTimer);hintTimer=setTimeout(()=>h.classList.remove("show"),1800);}
+
+/* ================= 键盘 ================= */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ if(document.getElementById("contrast").classList.contains("show"))hideContrast(); else if(document.getElementById("panel").classList.contains("open"))closePanel(); else stopTour(); }
+  else if(e.key==="t"||e.key==="T"){ if(!(document.getElementById("contrast").classList.contains("show"))) toggleTele(); }
+  else if(e.key==="/"){ showHint("索引导航：点击顶栏「索引」或直接点节点"); }
+  else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){ moveInStation(e.key==="ArrowRight"?1:-1); }
+});
+function moveInStation(dir){
+  if(!cur) return;
+  const ids=NODES.filter(n=>n.st===cur.st).map(n=>n.id);
+  const i=ids.indexOf(cur.id);
+  const next=ids[(i+dir+ids.length)%ids.length];
+  open(next);
+}
+
+/* ================= 导览模式 ================= */
+function startTour(){
+  if(tourIdx>=0){ stopTour(); return; }
+  tourIdx=0; document.getElementById("btn-tour").textContent="退出导览";
+  stepTour();
+}
+function stepTour(){
+  if(tourIdx<0||tourIdx>=TOUR.length){stopTour();return;}
+  const id=TOUR[tourIdx];
+  open(id);
+  const nodeEl=document.getElementById("node-"+id);
+  if(nodeEl){ nodeEl.scrollIntoView({behavior:"smooth",block:"center"}); }
+  tourTimer=setTimeout(()=>{tourIdx++; if(tourIdx<TOUR.length){document.getElementById("btn-tour").textContent=`退出导览 (${tourIdx+1}/${TOUR.length})`;}}, 0);
+}
+function stopTour(){
+  tourIdx=-1; clearTimeout(tourTimer);
+  document.getElementById("btn-tour").textContent="开始导览";
+}
+
+/* ================= hash 直跳 ================= */
+function applyHash(){
+  const h=location.hash.replace("#","");
+  if(h&&byId[h]) open(h);
+}
+window.addEventListener("hashchange",applyHash);
+
+/* ================= 绑定 ================= */
+document.getElementById("panel-close").addEventListener("click",closePanel);
+document.getElementById("overlay").addEventListener("click",closePanel);
+document.getElementById("ct-close").addEventListener("click",hideContrast);
+document.getElementById("btn-contrast").addEventListener("click",showContrast);
+document.getElementById("btn-tele").addEventListener("click",toggleTele);
+document.getElementById("tele-close").addEventListener("click",()=>{document.getElementById("tele").classList.remove("show");teleOn=false;});
+document.getElementById("btn-tour").addEventListener("click",startTour);
+document.getElementById("btn-index").addEventListener("click",()=>showHint("可搜索索引：节点已按四站分区列出，直接点击即可"));
+document.querySelectorAll("#nav button").forEach(b=>{
+  b.addEventListener("click",()=>{const k=b.dataset.jump;document.getElementById("st-"+k).scrollIntoView({behavior:"smooth",block:"center"});});
+});
+
+/* ================= 启动 ================= */
+stars();
+buildStations();
+buildAxis();
+paint();
+applyHash();
+</script>
+</body>
+</html>
